@@ -3,6 +3,7 @@ name = "harbour-chat-api"
 version = "0.1.0"
 edition = "2021"
 publish = false
+default-run = "harbour-chat-api"
 
 [lib]
 name = "harbour_chat_api"

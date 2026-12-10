@@ -10,6 +10,7 @@ import type {
 } from '../../api/types';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ForwardMessageModal } from '../components/ForwardMessageModal';
 import { MessageBubble } from '../components/MessageBubble';
 import { PartyMenu } from '../components/PartyMenu';
@@ -615,9 +616,13 @@ export function GroupsPage() {
           </form>
         </>
       ) : (
-        <p className="board-page__hint servers-thread__placeholder">
-          {loading ? 'Loading…' : 'Select a channel on the left to open the chat.'}
-        </p>
+        loading ? (
+          <LoadingSkeleton />
+        ) : (
+          <p className="board-page__hint servers-thread__placeholder">
+            Select a channel on the left to open the chat.
+          </p>
+        )
       )}
 
       {error && (

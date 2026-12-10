@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { Server } from '../../api/types';
 import { clearLastChannelId } from '../utils/server-last-channel';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { ServerCard } from './ServerCard';
 import { ServerChannelNav } from './ServerChannelNav';
 import { ModalPortal } from './ModalPortal';
@@ -125,7 +126,7 @@ export function ServerSidebar() {
           </header>
           <div className="servers-sidebar__list">
             {loading ? (
-              <p className="board-page__hint">Loading…</p>
+              <LoadingSkeleton />
             ) : servers.length === 0 ? (
               <p className="board-page__hint">No servers yet. Tap + to create one.</p>
             ) : (

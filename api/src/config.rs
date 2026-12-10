@@ -63,7 +63,10 @@ impl Config {
                 .map(|v| v != "false" && v != "0")
                 .unwrap_or(true),
             trusted_proxy_token: std::env::var("CHAT_TRUSTED_PROXY_TOKEN").ok(),
-            master_key_b64: std::env::var("CHAT_MASTER_KEY_B64").ok(),
+            master_key_b64: std::env::var("CHAT_MASTER_KEY_B64")
+                .ok()
+                .map(|key| key.trim().to_string())
+                .filter(|key| !key.is_empty()),
             master_key_id: std::env::var("CHAT_MASTER_KEY_ID").unwrap_or_else(|_| "local-v1".into()),
             enable_security_audit_log: std::env::var("CHAT_ENABLE_SECURITY_AUDIT_LOG")
                 .map(|v| v != "false" && v != "0")

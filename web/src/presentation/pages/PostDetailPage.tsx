@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import type { Post, PostComment, VoteValue } from '../../api/types';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { SharePickerModal } from '../components/SharePickerModal';
 import { VoteControls } from '../components/VoteControls';
 
@@ -247,7 +248,7 @@ export function PostDetailPage() {
 
       <div className="feed-scroll post-thread">
         {loading || !post ? (
-          <p className="board-page__hint">{loading ? 'Loading…' : 'Post not found.'}</p>
+          loading ? <LoadingSkeleton /> : <p className="board-page__hint">Post not found.</p>
         ) : (
           <>
             <article className="post-thread__post">

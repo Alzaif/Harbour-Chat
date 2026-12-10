@@ -9,7 +9,9 @@ use crate::domain::entities::{
     BoardFeed, ChannelType, FeedSection, FeedSectionKind, Message, Post, PostComment, ShareTarget,
     User,
 };
-use crate::domain::ports::{PostRepository, RealtimeEvent, RealtimePublisher};
+use futures_util::future::join_all;
+
+use crate::domain::ports::{LinkPreviewPort, PostRepository, RealtimeEvent, RealtimePublisher};
 use crate::error::{AppError, AppResult};
 
 const MAX_COMMENT_LENGTH: usize = 4000;
@@ -111,6 +113,7 @@ pub struct BoardService {
     posts: Arc<dyn PostRepository>,
     realtime: Arc<dyn RealtimePublisher>,
     chat: Arc<ChatService>,
+    previews: Arc<dyn LinkPreviewPort>,
 }
 
 impl BoardService {
@@ -118,11 +121,13 @@ impl BoardService {
         posts: Arc<dyn PostRepository>,
         realtime: Arc<dyn RealtimePublisher>,
         chat: Arc<ChatService>,
+        previews: Arc<dyn LinkPreviewPort>,
     ) -> Self {
         Self {
             posts,
             realtime,
             chat,
+            previews,
         }
     }
 
@@ -142,6 +147,10 @@ impl BoardService {
         }
         let title = title.map(str::trim).filter(|t| !t.is_empty());
         let link_url = link_url.map(str::trim).filter(|u| !u.is_empty());
+        let preview = match link_url {
+            Some(url) => self.previews.lookup(url).await,
+            None => None,
+        };
 
         let post = self
             .posts
@@ -150,10 +159,13 @@ impl BoardService {
                 title,
                 body,
                 link_url,
-                None,
-                None,
-                None,
-                link_url.and_then(site_name_from_url),
+                preview.as_ref().and_then(|item| item.title.as_deref()),
+                preview.as_ref().and_then(|item| item.description.as_deref()),
+                preview.as_ref().and_then(|item| item.image_url.as_deref()),
+                preview
+                    .as_ref()
+                    .and_then(|item| item.site_name.as_deref())
+                    .or_else(|| link_url.and_then(site_name_from_url)),
             )
             .await?;
 
@@ -187,10 +199,11 @@ impl BoardService {
         let now_ms = Utc::now().timestamp_millis();
         let since_ms = period.window_start_ms(now_ms);
 
-        let top = self
+        let mut top = self
             .posts
             .list_posts_top(since_ms, &user.id, limit)
             .await?;
+        self.fill_missing_previews(&mut top).await;
 
         let mut sections = vec![FeedSection {
             kind: FeedSectionKind::Top,
@@ -216,6 +229,50 @@ impl BoardService {
             period: period.as_str().to_string(),
             sections,
         })
+    }
+
+    async fn fill_missing_previews(&self, posts: &mut [Post]) {
+        let pending: Vec<(usize, String)> = posts
+            .iter()
+            .enumerate()
+            .filter_map(|(index, post)| {
+                let url = post.link_url.clone()?;
+                let missing = post
+                    .preview_image_url
+                    .as_ref()
+                    .is_none_or(|image| image.is_empty());
+                if missing { Some((index, url)) } else { None }
+            })
+            .take(5)
+            .collect();
+        if pending.is_empty() {
+            return;
+        }
+
+        let lookups = join_all(pending.iter().map(|(_, url)| self.previews.lookup(url))).await;
+        for ((index, _), preview) in pending.into_iter().zip(lookups) {
+            let Some(preview) = preview else { continue };
+            let Some(image) = preview.image_url.as_deref() else { continue };
+            if image.is_empty() {
+                continue;
+            }
+            let _ = self
+                .posts
+                .update_link_preview(
+                    &posts[index].id,
+                    preview.title.as_deref(),
+                    preview.description.as_deref(),
+                    Some(image),
+                )
+                .await;
+            posts[index].preview_image_url = Some(image.to_string());
+            if posts[index].preview_title.is_none() {
+                posts[index].preview_title = preview.title;
+            }
+            if posts[index].preview_description.is_none() {
+                posts[index].preview_description = preview.description;
+            }
+        }
     }
 
     pub async fn get_post(&self, user: &User, post_id: &str) -> AppResult<Post> {

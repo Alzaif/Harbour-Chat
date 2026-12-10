@@ -132,6 +132,34 @@ impl PostRepository for SqlitePostRepository {
             .ok_or_else(|| AppError::Internal("post insert failed".into()))
     }
 
+    async fn update_link_preview(
+        &self,
+        post_id: &str,
+        preview_title: Option<&str>,
+        preview_description: Option<&str>,
+        preview_image_url: Option<&str>,
+    ) -> AppResult<()> {
+        sqlx::query(
+            r#"
+            UPDATE posts
+            SET preview_title = COALESCE(?, preview_title),
+                preview_description = COALESCE(?, preview_description),
+                preview_image_url = COALESCE(?, preview_image_url),
+                updated_at = ?
+            WHERE id = ?
+            "#,
+        )
+        .bind(preview_title)
+        .bind(preview_description)
+        .bind(preview_image_url)
+        .bind(Utc::now().timestamp_millis())
+        .bind(post_id)
+        .execute(&self.pool)
+        .await
+        .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
+
     async fn list_posts_top(
         &self,
         since_ms: Option<i64>,

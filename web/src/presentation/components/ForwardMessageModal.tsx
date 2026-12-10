@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import type { Message, ShareTarget } from '../../api/types';
 
 export interface ForwardMessageModalProps {
@@ -49,7 +50,7 @@ export function ForwardMessageModal({ message, onClose, onForwarded }: ForwardMe
         <p className="share-picker__hint">Send a copy to a direct message or server channel.</p>
         {error && <p className="share-picker__error">{error}</p>}
         {loading ? (
-          <p className="board-page__hint">Loading…</p>
+          <LoadingSkeleton />
         ) : targets.length === 0 ? (
           <p className="board-page__hint">No conversations yet. Open Direct or join a server first.</p>
         ) : (

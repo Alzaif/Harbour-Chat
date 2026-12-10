@@ -7,6 +7,7 @@ import {
   rememberLastChannelId,
   resolveChannelForServer,
 } from '../utils/server-last-channel';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import { ModalPortal } from './ModalPortal';
 
 type OpenLastChannelState = { openLastChannel?: boolean };
@@ -110,7 +111,7 @@ export function ServerChannelNav() {
 
       <div className="servers-channel-nav__body">
         {loading ? (
-          <p className="board-page__hint">Loading…</p>
+          <LoadingSkeleton />
         ) : !mainChannel ? (
           <p className="board-page__hint">This server has no channels yet.</p>
         ) : (

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import type { FeedPeriod, FeedSection, Post, VoteValue } from '../../api/types';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
+import { BladeHero, selectHeroPosts } from '../components/BladeHero';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { SharePickerModal } from '../components/SharePickerModal';
 import { StoryRow } from '../components/StoryRow';
 
@@ -139,9 +141,12 @@ export function BoardFeedPage() {
   };
 
   const hasPosts = sections.some((s) => s.posts.length > 0);
+  const featured = useMemo(() => selectHeroPosts(sections), [sections]);
+  const listSections = sections.filter((section) => section.posts.length > 0);
 
   return (
-    <section className="board-page feed-page news-feed" aria-labelledby="feed-heading">
+    <div className="board-feed">
+      <section className="board-page feed-page news-feed" aria-labelledby="feed-heading">
       <header className="news-masthead">
         <div className="news-masthead__brand">
           <h1 id="feed-heading">Board</h1>
@@ -181,13 +186,15 @@ export function BoardFeedPage() {
         </div>
       )}
 
+      {!loading && featured.length > 0 && <BladeHero posts={featured} />}
+
       <div className="feed-scroll">
         {loading ? (
-          <p className="board-page__hint">Loading…</p>
+          <LoadingSkeleton />
         ) : !hasPosts ? (
           <p className="board-page__hint">No posts yet. Tap Post to share something.</p>
         ) : (
-          sections.map((section) => (
+          listSections.map((section) => (
             <section key={section.kind + (section.label ?? '')} className="news-section">
               {section.kind === 'older' && section.label && (
                 <div className="news-divider" role="separator">
@@ -266,5 +273,6 @@ export function BoardFeedPage() {
         />
       )}
     </section>
+    </div>
   );
 }

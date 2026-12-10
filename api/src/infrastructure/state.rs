@@ -70,7 +70,13 @@ impl AppState {
             audit,
         ));
         let post_repo = Arc::new(SqlitePostRepository::new(pool.clone()));
-        let board = Arc::new(BoardService::new(post_repo, realtime.clone(), chat.clone()));
+        let previews = Arc::new(crate::infrastructure::preview::HttpLinkPreview::new());
+        let board = Arc::new(BoardService::new(
+            post_repo,
+            realtime.clone(),
+            chat.clone(),
+            previews,
+        ));
 
         Ok(Self {
             config,

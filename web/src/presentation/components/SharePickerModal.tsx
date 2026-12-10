@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api/client';
+import { LoadingSkeleton } from './LoadingSkeleton';
 import type { Post, ShareTarget } from '../../api/types';
 
 export interface SharePickerModalProps {
@@ -43,7 +44,7 @@ export function SharePickerModal({ post, onClose, onShared }: SharePickerModalPr
         <p className="share-picker__hint">Discuss in a direct message or group channel.</p>
         {error && <p className="share-picker__error">{error}</p>}
         {loading ? (
-          <p className="board-page__hint">Loading…</p>
+          <LoadingSkeleton />
         ) : targets.length === 0 ? (
           <p className="board-page__hint">No conversations yet. Open Direct or join a group first.</p>
         ) : (

@@ -4,6 +4,7 @@ import { api } from '../../api/client';
 import type { CurrentUser, DmInboxEntry, DmPeer, Message } from '../../api/types';
 import { useChatWebSocket } from '../../hooks/useChatWebSocket';
 import { AutoGrowTextarea } from '../components/AutoGrowTextarea';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { ForwardMessageModal } from '../components/ForwardMessageModal';
 import { MessageBubble } from '../components/MessageBubble';
 import { SendArrowIcon } from '../components/icons';
@@ -156,7 +157,7 @@ export function DirectPage() {
           </button>
         </header>
         {loading ? (
-          <p className="board-page__hint">Loading…</p>
+          <LoadingSkeleton />
         ) : inbox.length === 0 ? (
           <p className="board-page__hint">No conversations yet. Start one with New.</p>
         ) : (

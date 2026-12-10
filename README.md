@@ -15,20 +15,26 @@ Private group chat for the Harbour platform — **Rust API** (Axum, SQLite, WebS
 
 ## Local development
 
+This satellite runs on its own for UI work. Portcullis, Traefik, and the voice SFU are not required. The API does not load a `.env` file; export `config/env.example` in the shell first. If `TRUST_GATEWAY_HEADERS` is unset it defaults to gateway mode and the API refuses to start.
+
 ```bash
 cd harbour-chat
-cp config/env.example .env   # optional — export vars manually
+set -a && source config/env.example && set +a
 
-# Terminal A — API on :3004
+# Terminal A — API on :3004 (SQLite under api/data/)
 cd api && cargo run
 
-# Terminal B — UI on :5177 (proxies /api to :3004)
+# Terminal B — UI on :5177 (proxies /board/api to :3004)
 cd web && npm install && npm run dev
 ```
 
-Or from repo root: `npm install && npm run dev` (requires `cargo` on PATH).
+Open **http://localhost:5177/board/** (Vite's base path is `/board/`; the app redirects to `/board/direct`).
 
-Grant access:
+From the repo root, `npm install && npm run dev` starts both processes in one shell. Export the variables in that shell first. `cargo` must be on `PATH`.
+
+With `TRUST_GATEWAY_HEADERS=false`, every request is the user from `DEV_USER_ID`, `DEV_USER_EMAIL`, and `DEV_USER_DISPLAY_NAME` (`dev-user` / Dev User in `config/env.example`). Direct messages, servers, and the board feed use the local SQLite file. Party voice still needs the SFU (`CHAT_VOICE_SFU_BASE_URL`).
+
+Grant `app:board` only when running behind the Harbour gateway:
 
 ```bash
 ./scripts/user-admin.sh users grant-app --email you@example.com --app board
@@ -38,8 +44,8 @@ Grant access:
 
 `TRUST_GATEWAY_HEADERS` controls identity resolution for both HTTP routes and WebSocket upgrades:
 
-- `TRUST_GATEWAY_HEADERS=false` (default local dev): uses `DEV_USER_ID`, `DEV_USER_EMAIL`, and `DEV_USER_DISPLAY_NAME`.
-- `TRUST_GATEWAY_HEADERS=true` (gateway mode): requires forwarded `X-Harbour-*` headers and enforces the `app:board` scope.
+- Unset or `TRUST_GATEWAY_HEADERS=true` (gateway mode, the code default): requires forwarded `X-Harbour-*` headers, `CHAT_TRUSTED_PROXY_TOKEN`, and `CHAT_MASTER_KEY_B64`, and enforces the `app:board` scope.
+- `TRUST_GATEWAY_HEADERS=false` (standalone local dev, set in `config/env.example`): uses `DEV_USER_ID`, `DEV_USER_EMAIL`, and `DEV_USER_DISPLAY_NAME`. `DEV_USER_ID` must be set or requests return unauthorized.
 
 Security hardening env vars (Phase 2.5):
 

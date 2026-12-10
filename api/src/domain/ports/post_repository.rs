@@ -31,6 +31,14 @@ pub trait PostRepository: Send + Sync {
         limit: u32,
     ) -> AppResult<Vec<Post>>;
 
+    async fn update_link_preview(
+        &self,
+        post_id: &str,
+        preview_title: Option<&str>,
+        preview_description: Option<&str>,
+        preview_image_url: Option<&str>,
+    ) -> AppResult<()>;
+
     async fn get_post(&self, post_id: &str, viewer_user_id: Option<&str>) -> AppResult<Option<Post>>;
 
     async fn get_vote(&self, post_id: &str, user_id: &str) -> AppResult<Option<i8>>;
